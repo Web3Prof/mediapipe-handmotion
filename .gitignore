@@ -16,3 +16,8 @@ dist
 # OS / editor
 .DS_Store
 *.log
+
+# agent skills (local tooling)
+.agents/
+.claude/skills/
+skills-lock.json

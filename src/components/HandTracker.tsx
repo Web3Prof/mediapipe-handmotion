@@ -10,7 +10,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { cnm } from "@/utils/style";
 import { createPalmBloom } from "@/lib/palmBloom";
 import { createTipSmoother, hueStrips, readHue } from "@/lib/hueFilter";
-import { createBoomClap, createConfetti } from "@/lib/boomClap";
+import { createBoomClap, createConfetti, createPersonMask } from "@/lib/boomClap";
 import { createRps, type RpsRound } from "@/lib/rps";
 import RpsClash, { Proposal, RPS_DURATION_MS } from "@/components/RpsClash";
 
@@ -28,40 +28,75 @@ const MODES: { value: Mode; label: string; about: string }[] = [
     {
         value: "bloom",
         label: "Palm bloom",
-        about: "Close your fist, then open your palm to pop a flower on it.",
+        about: "Close and open you hand to pop a flower.",
     },
     {
         value: "hue",
         label: "Color hue",
-        about: "Hold up both hands. Each area between two open fingers gets its own filter. Curl a finger on both hands to drop its section, close both hands to clear all.",
+        about: "Hold up both hands and spread your fingers. Each gap between fingers will show each own color.",
     },
     {
         value: "blur",
         label: "Blur",
-        about: "Pinch with thumb and index to blur the video inside the area between your fingers.",
+        about: "Play with your index and thumb fingers. Hold it upright, upside down, or twisted.",
     },
     {
         value: "rps",
         label: "Rock paper scissors",
-        about: "Two hands only. Fist is rock, open palm is paper, victory is scissors. Left and right are as you see them on screen.",
+        about: "Play rock-paper-scissors with two hands. Psst... There's a hidden animation ;)",
     },
     {
         value: "confetti",
         label: "Confetti",
-        about: "Show both hands as open palms to pop confetti from the center. Tune how much falls and how big each piece is below.",
+        about: "Show both open palms and confetti bursts from the middle.",
     },
 ];
 
+// Pinned to the installed package, an unversioned URL would pull a mismatched wasm.
+const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm";
+
 // Tolerance 10% maps to MediaPipe's default 0.5 confidence. Higher is more forgiving.
 const confidenceFor = (tolerancePct: number) => Math.min(0.9, Math.max(0.1, 0.6 - tolerancePct / 100));
+
+// Shared by every text field and select so heights and focus states match.
+const FIELD =
+    "h-9 rounded-lg border border-[#e4dac6] bg-white text-sm outline-none transition-[border-color,box-shadow] focus:border-[#d6c9ad] focus:ring-2 focus:ring-[#d6c9ad]/40 disabled:opacity-50";
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+    return (
+        <section className="flex flex-col gap-3 border-t border-[#e8e0cf] pt-5 first:border-t-0 first:pt-0">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-[#9c9284]">{title}</h3>
+            {children}
+        </section>
+    );
+}
+
+// Label left, control right. The label wraps the control so the whole row is clickable.
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+    return (
+        <label className="flex min-h-9 items-center justify-between gap-3 text-sm">
+            {label}
+            {children}
+        </label>
+    );
+}
+
+function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
+    return (
+        <Switch isSelected={value} onChange={onChange} className="flex min-h-9 w-full justify-between">
+            <Switch.Content className="text-sm">{label}</Switch.Content>
+            <Switch.Control>
+                <Switch.Thumb />
+            </Switch.Control>
+        </Switch>
+    );
+}
+
 // Native select with a custom chevron so the arrow gets proper right spacing.
 function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
     return (
         <div className="relative">
-            <select
-                {...props}
-                className="w-full appearance-none rounded-lg border border-[#e4dac6] bg-white py-2 pl-3 pr-9 text-sm outline-none focus:border-[#d6c9ad]"
-            />
+            <select {...props} className={cnm(FIELD, "w-full appearance-none pl-3 pr-9")} />
             <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[#9c9284]" />
         </div>
     );
@@ -111,6 +146,7 @@ export default function HandTracker() {
     const flowerIdRef = useRef(0);
     const confettiCanvasRef = useRef<HTMLCanvasElement>(null);
     const confettiRef = useRef<ReturnType<typeof createConfetti> | null>(null);
+    const personMaskRef = useRef<ReturnType<typeof createPersonMask> | null>(null);
     const boomClapRef = useRef<ReturnType<typeof createBoomClap> | null>(null);
     const confettiOnRef = useRef(false);
     const confettiOptsRef = useRef({ densityPct: 50, sizePct: 50 });
@@ -124,9 +160,27 @@ export default function HandTracker() {
     const [cameraOn, setCameraOn] = useState(true);
     const [skeletonOn, setSkeletonOn] = useState(true);
     const [labelsOn, setLabelsOn] = useState(true);
+    const settingsRef = useRef<HTMLDivElement>(null);
+    const [moreBelow, setMoreBelow] = useState(false);
+
+    // Show the bottom fade only while there's still something to scroll to.
+    const syncMoreBelow = () => {
+        const el = settingsRef.current;
+        if (el) setMoreBelow(el.scrollTop + el.clientHeight < el.scrollHeight - 1);
+    };
+
+    useEffect(() => {
+        const el = settingsRef.current;
+        if (!el) return;
+        const ro = new ResizeObserver(syncMoreBelow);
+        ro.observe(el);
+        // Content height changes too, e.g. the confetti sliders appearing.
+        Array.from(el.children).forEach((c) => ro.observe(c));
+        return () => ro.disconnect();
+    }, []);
     const [mode, setMode] = useState<Mode>("bloom");
-    const [density, setDensity] = useState(50);
-    const [size, setSize] = useState(50);
+    const [density, setDensity] = useState(100);
+    const [size, setSize] = useState(100);
     const [tolerance, setTolerance] = useState(10);
     const [toleranceText, setToleranceText] = useState("10");
     const [effectMode, setEffectMode] = useState<"blur" | "hue" | null>(null);
@@ -182,13 +236,24 @@ export default function HandTracker() {
     useEffect(() => {
         confettiOnRef.current = confettiOn;
         boomClapRef.current?.reset();
+        personMaskRef.current?.reset();
         if (!confettiOn) confettiRef.current?.clear();
     }, [confettiOn]);
 
     useEffect(() => {
-        confettiRef.current = createConfetti(confettiCanvasRef.current!);
-        return () => confettiRef.current?.clear();
+        const person = createPersonMask();
+        personMaskRef.current = person;
+        confettiRef.current = createConfetti(confettiCanvasRef.current!, person.get);
+        return () => {
+            confettiRef.current?.clear();
+            person.close();
+        };
     }, []);
+
+    // Segmenter loads on first use. Waiting for ready also avoids two wasm loads racing.
+    useEffect(() => {
+        if (ready && confettiOn) personMaskRef.current?.load(WASM_URL);
+    }, [ready, confettiOn]);
 
     // RPS owns the whole frame: it needs exactly 2 hands and replaces the other
     // effects, so clear any round in flight and re-arm when it's toggled.
@@ -237,9 +302,7 @@ export default function HandTracker() {
 
         (async () => {
             try {
-                const vision = await FilesetResolver.forVisionTasks(
-                    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/wasm"
-                );
+                const vision = await FilesetResolver.forVisionTasks(WASM_URL);
                 const recognizer = await GestureRecognizer.createFromOptions(vision, {
                     baseOptions: {
                         modelAssetPath:
@@ -372,8 +435,11 @@ export default function HandTracker() {
                     }
                 }
 
-                if (confettiOnRef.current && boomClapRef.current!.detect(result, performance.now())) {
-                    confettiRef.current?.burst(confettiOptsRef.current);
+                if (confettiOnRef.current) {
+                    personMaskRef.current?.update(video, performance.now());
+                    if (boomClapRef.current!.detect(result, performance.now())) {
+                        confettiRef.current?.burst(confettiOptsRef.current);
+                    }
                 }
 
                 // Hue mode replaces the pinch distortion. It needs two hands: each
@@ -508,6 +574,7 @@ export default function HandTracker() {
             streamRef.current?.getTracks().forEach((t) => t.stop());
             streamRef.current = null;
             video.srcObject = null;
+            personMaskRef.current?.reset();
 
             const canvas = canvasRef.current;
             const ctx = canvas?.getContext("2d");
@@ -694,81 +761,95 @@ export default function HandTracker() {
 
                     {/* The wrapper stretches to the preview height, the card is pinned to it. */}
                     <div className="relative w-full shrink-0 lg:w-80">
-                    <Card className="border-[#e4dac6] bg-[#fbf7ec] lg:absolute lg:inset-0 lg:overflow-hidden">
-                        <Card.Header>
-                            <Card.Title>Settings</Card.Title>
-                        </Card.Header>
-                        <Card.Content data-lenis-prevent className="scroll-soft flex flex-col gap-6 overflow-y-auto pr-2 lg:min-h-0 lg:flex-1">
-                            <div className="flex flex-col gap-4">
-                                <label className="flex items-center justify-between gap-2">
-                                    <span className="text-sm">Number of hands</span>
-                                    <input
-                                        type="number"
-                                        min={1}
-                                        max={4}
-                                        value={rpsOn ? "2" : handsText}
-                                        disabled={rpsOn}
-                                        onChange={(e) => {
-                                            const t = e.target.value;
-                                            // allow empty while typing, only commit valid values
-                                            if (t === "" || /^[1-4]$/.test(t)) {
-                                                setHandsText(t);
-                                                if (t !== "") setNumHands(Number(t));
-                                            }
-                                        }}
-                                        onBlur={() => setHandsText(String(numHands))}
-                                        className="w-16 rounded-lg border border-[#e4dac6] bg-white px-3 py-1.5 text-center text-sm outline-none focus:border-[#d6c9ad] disabled:opacity-50"
-                                    />
-                                </label>
+                        <Card className="border-[#e4dac6] bg-[#fbf7ec] lg:absolute lg:inset-0 lg:overflow-hidden">
+                            <Card.Header>
+                                <Card.Title>Settings</Card.Title>
+                            </Card.Header>
+                            <Card.Content
+                                ref={settingsRef}
+                                onScroll={syncMoreBelow}
+                                data-lenis-prevent
+                                className="scroll-soft flex flex-col gap-5 overflow-y-auto pr-2 lg:min-h-0 lg:flex-1 lg:pb-10"
+                            >
+                                <Section title="Mode">
+                                    <Select
+                                        value={mode}
+                                        onChange={(e) => setMode(e.target.value as Mode)}
+                                        aria-label="Mode"
+                                    >
+                                        {MODES.map((m) => (
+                                            <option key={m.value} value={m.value}>
+                                                {m.label}
+                                            </option>
+                                        ))}
+                                    </Select>
+                                    {/* Reserves 5 lines, enough for the longest copy, so rows below hold still. */}
+                                    <p className="min-h-[5lh] text-xs leading-5 text-pretty text-[#9c9284]">
+                                        {current.about}
+                                    </p>
+                                    {confettiOn && (
+                                        <div className="flex flex-col gap-3">
+                                            <PctSlider label="Density" value={density} onChange={setDensity} />
+                                            <PctSlider label="Size" value={size} onChange={setSize} />
+                                        </div>
+                                    )}
+                                </Section>
 
-                                <label className="flex items-center justify-between gap-2">
-                                    <span className="text-sm">Accuracy tolerance</span>
-                                    <span className="relative">
+                                <Section title="Tracking">
+                                    <Row label="Number of hands">
                                         <input
                                             type="number"
-                                            min={0}
-                                            max={50}
-                                            step={5}
-                                            value={toleranceText}
+                                            min={1}
+                                            max={4}
+                                            value={rpsOn ? "2" : handsText}
+                                            disabled={rpsOn}
                                             onChange={(e) => {
                                                 const t = e.target.value;
-                                                setToleranceText(t);
-                                                const n = Number(t);
-                                                if (t !== "" && n >= 0 && n <= 50) setTolerance(n);
+                                                // allow empty while typing, only commit valid values
+                                                if (t === "" || /^[1-4]$/.test(t)) {
+                                                    setHandsText(t);
+                                                    if (t !== "") setNumHands(Number(t));
+                                                }
                                             }}
-                                            onBlur={() => setToleranceText(String(tolerance))}
-                                            className="w-16 rounded-lg border border-[#e4dac6] bg-white py-1.5 pl-3 pr-6 text-center text-sm outline-none focus:border-[#d6c9ad]"
+                                            onBlur={() => setHandsText(String(numHands))}
+                                            className={cnm(FIELD, "w-20 px-3 text-center tabular-nums")}
                                         />
-                                        <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-[#9c9284]">
-                                            %
+                                    </Row>
+
+                                    <Row label="Accuracy tolerance">
+                                        <span className="relative">
+                                            <input
+                                                type="number"
+                                                min={0}
+                                                max={50}
+                                                step={5}
+                                                value={toleranceText}
+                                                onChange={(e) => {
+                                                    const t = e.target.value;
+                                                    setToleranceText(t);
+                                                    const n = Number(t);
+                                                    if (t !== "" && n >= 0 && n <= 50) setTolerance(n);
+                                                }}
+                                                onBlur={() => setToleranceText(String(tolerance))}
+                                                className={cnm(FIELD, "w-20 pl-3 pr-6 text-center tabular-nums")}
+                                            />
+                                            <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-[#9c9284]">
+                                                %
+                                            </span>
                                         </span>
-                                    </span>
-                                </label>
+                                    </Row>
+                                </Section>
 
-                                <Switch isSelected={skeletonOn} onChange={setSkeletonOn}>
-                                    <Switch.Content className="gap-3">
-                                        Skeleton overlay
-                                        <Switch.Control>
-                                            <Switch.Thumb />
-                                        </Switch.Control>
-                                    </Switch.Content>
-                                </Switch>
+                                <Section title="Display">
+                                    <Toggle label="Skeleton overlay" value={skeletonOn} onChange={setSkeletonOn} />
+                                    <Toggle label="Label overlay" value={labelsOn} onChange={setLabelsOn} />
+                                </Section>
 
-                                <Switch isSelected={labelsOn} onChange={setLabelsOn}>
-                                    <Switch.Content className="gap-3">
-                                        Label overlay
-                                        <Switch.Control>
-                                            <Switch.Thumb />
-                                        </Switch.Control>
-                                    </Switch.Content>
-                                </Switch>
-
-                                <label className="flex flex-col gap-1.5">
-                                    <span className="text-sm">Camera options</span>
+                                <Section title="Camera">
                                     <Select
                                         value={cameraId}
                                         onChange={(e) => setCameraId(e.target.value)}
-                                        aria-label="Camera options"
+                                        aria-label="Camera"
                                     >
                                         <option value="">Default camera</option>
                                         {cameras.filter((c) => c.id).map((c) => (
@@ -777,38 +858,17 @@ export default function HandTracker() {
                                             </option>
                                         ))}
                                     </Select>
-                                </label>
-                            </div>
-
-                            <div className="flex flex-col gap-3 border-t border-[#e8e0cf] pt-6">
-                                <label htmlFor="mode-select" className="text-sm">
-                                    Change modes
-                                </label>
-                                <Select
-                                    id="mode-select"
-                                    value={mode}
-                                    onChange={(e) => setMode(e.target.value as Mode)}
-                                    aria-label="Choose a mode"
-                                >
-                                    {MODES.map((m) => (
-                                        <option key={m.value} value={m.value}>
-                                            {m.label}
-                                        </option>
-                                    ))}
-                                </Select>
-                                {/* Fixed at 8 lines (leading-4) so the content height never shifts. */}
-                                <p className="h-32 text-xs leading-4 text-[#9c9284]">
-                                    {current.about}
-                                </p>
-                                {confettiOn && (
-                                    <div className="flex flex-col gap-3">
-                                        <PctSlider label="Density" value={density} onChange={setDensity} />
-                                        <PctSlider label="Size" value={size} onChange={setSize} />
-                                    </div>
+                                </Section>
+                            </Card.Content>
+                            {/* Bottom padding above keeps the last row clear of this fade. */}
+                            <div
+                                aria-hidden
+                                className={cnm(
+                                    "pointer-events-none absolute inset-x-0 bottom-0 hidden h-12 bg-linear-to-t from-black/10 to-transparent transition-opacity duration-200 ease-out lg:block",
+                                    moreBelow ? "opacity-100" : "opacity-0"
                                 )}
-                            </div>
-                        </Card.Content>
-                    </Card>
+                            />
+                        </Card>
                     </div>
                 </div>
             </div>

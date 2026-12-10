@@ -1,6 +1,26 @@
 @import "tailwindcss";
 @import "@heroui/styles";
-@import "@fontsource-variable/inter";
+
+/* Self hosted from public/fonts. Variable axis covers 200 to 800. */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/PlusJakartaSans-VariableFont_wght.ttf") format("truetype");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/PlusJakartaSans-Italic-VariableFont_wght.ttf") format("truetype");
+  font-weight: 200 800;
+  font-style: italic;
+  font-display: swap;
+}
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Helvetica Neue", sans-serif;
+}
 
 /* Enable class-based dark mode (instead of prefers-color-scheme) */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -31,9 +51,10 @@
 
   body {
     @apply m-0 antialiased;
-    font-family: "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI",
-      "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans",
-      "Helvetica Neue", sans-serif;
+    font-family: var(--font-sans);
+    /* Jakarta's regular reads thin at 12 to 14px, nudge it up a touch. */
+    font-weight: 450;
+    letter-spacing: -0.01em;
   }
 
   code {
