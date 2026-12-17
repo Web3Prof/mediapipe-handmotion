@@ -6,6 +6,8 @@
       "name": "web-starter-v2",
       "dependencies": {
         "@faker-js/faker": "^10.0.0",
+        "@fontsource-variable/inter": "^5.3.2",
+        "@fontsource-variable/onest": "^5.3.2",
         "@heroui/react": "^3.0.1",
         "@heroui/styles": "^3.0.1",
         "@mediapipe/tasks-vision": "^0.10.35",
@@ -220,6 +222,10 @@
     "@exodus/bytes": ["@exodus/bytes@1.8.0", "", { "peerDependencies": { "@exodus/crypto": "^1.0.0-rc.4" }, "optionalPeers": ["@exodus/crypto"] }, "sha512-8JPn18Bcp8Uo1T82gR8lh2guEOa5KKU/IEKvvdp0sgmi7coPBWf1Doi1EXsGZb2ehc8ym/StJCjffYV+ne7sXQ=="],
 
     "@faker-js/faker": ["@faker-js/faker@10.2.0", "", {}, "sha512-rTXwAsIxpCqzUnZvrxVh3L0QA0NzToqWBLAhV+zDV3MIIwiQhAZHMdPCIaj5n/yADu/tyk12wIPgL6YHGXJP+g=="],
+
+    "@fontsource-variable/inter": ["@fontsource-variable/inter@5.3.2", "", {}, "sha512-uCZvVMkXSHx/ZIfx4ahVFFH1iyI+Lm2utPI5X12NXXfoAjWBm50tC6N9clm5vBrAl0Fm0sa5Vrnr1qYGcEs67A=="],
+
+    "@fontsource-variable/onest": ["@fontsource-variable/onest@5.3.2", "", {}, "sha512-rxvxSvCVTwzIX8tg6GCrvhlumgTmLF1ehIVlUXrw+uiX4neFgS5g8eT3zalksoXjlUzY3igg9Rr72h3hKbwc4w=="],
 
     "@formatjs/ecma402-abstract": ["@formatjs/ecma402-abstract@2.3.6", "", { "dependencies": { "@formatjs/fast-memoize": "2.2.7", "@formatjs/intl-localematcher": "0.6.2", "decimal.js": "^10.4.3", "tslib": "^2.8.0" } }, "sha512-HJnTFeRM2kVFVr5gr5kH1XP6K0JcJtE7Lzvtr3FS/so5f1kpsqqqxy5JF+FRaO6H2qmcMfAUIox7AJteieRtVw=="],
 

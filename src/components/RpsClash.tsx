@@ -8,7 +8,7 @@ export const RPS_DURATION_MS = 2000;
 const T = [0, 0.15, 0.3, 0.45, 0.6, 0.8, 1];
 const tr = { duration: 2, times: T, ease: "easeInOut" as const };
 
-const INK = "#2e2a20";
+const INK = "#171717";
 const STROKE = { stroke: INK, strokeWidth: 3, strokeLinejoin: "round" as const };
 
 // All icons are drawn around (0,0), roughly 80px across.
@@ -276,11 +276,11 @@ export default function RpsClash({ round }: { round: RpsRound }) {
             animate={{ opacity: [0, 1, 1, 0] }}
             transition={{ duration: 2, times: [0, 0.08, 0.9, 1] }}
         >
-            <div className="flex flex-col items-center gap-2 rounded-3xl bg-[#f4ecdd]/70 px-8 py-5 backdrop-blur-sm">
+            <div className="flex flex-col items-center gap-2 rounded-3xl bg-white/80 px-8 py-5 backdrop-blur-sm">
                 <svg viewBox="-200 -90 400 180" className="w-[min(70vw,26rem)] overflow-visible">
                     <Scene round={round} />
                 </svg>
-                <p className="text-lg font-semibold tracking-tight text-[#2e2a20]">
+                <p className="text-lg font-semibold tracking-tight text-black">
                     {LABEL[round.outcome]}
                 </p>
             </div>
@@ -313,7 +313,7 @@ export function Proposal() {
             exit={{ opacity: 0 }}
         >
             <motion.div
-                className="flex flex-col items-center gap-3 rounded-3xl bg-[#f4ecdd]/90 px-10 py-6"
+                className="flex flex-col items-center gap-3 rounded-3xl bg-white/90 px-10 py-6"
                 initial={{ scale: 0.7, y: 20 }}
                 animate={{ scale: 1, y: 0 }}
                 transition={{ type: "spring", stiffness: 220, damping: 18 }}
@@ -359,7 +359,7 @@ export function Proposal() {
                 </svg>
 
                 <motion.p
-                    className="text-2xl font-semibold tracking-tight text-[#2e2a20]"
+                    className="text-2xl font-semibold tracking-tight text-black"
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 1, duration: 0.5 }}

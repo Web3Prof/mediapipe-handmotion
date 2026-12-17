@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "@heroui/styles";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/onest";
 
 /* Self hosted from public/fonts. Variable axis covers 200 to 800. */
 @font-face {
@@ -149,16 +151,137 @@ html.dark ::selection {
   background: transparent;
 }
 .scroll-soft::-webkit-scrollbar-thumb {
-  background: rgb(46 42 32 / 0.2);
+  background: rgb(0 0 0 / 0.2);
   border-radius: 4px;
 }
 .scroll-soft:hover::-webkit-scrollbar-thumb {
-  background: rgb(46 42 32 / 0.4);
+  background: rgb(0 0 0 / 0.4);
 }
 /* Firefox only. Chrome would ignore the webkit rules above if it saw these. */
 @supports not selector(::-webkit-scrollbar) {
   .scroll-soft {
     scrollbar-width: thin;
-    scrollbar-color: rgb(46 42 32 / 0.2) transparent;
+    scrollbar-color: rgb(0 0 0 / 0.2) transparent;
+  }
+}
+
+/* Tars look, pink accent. Scoped so /demo and the error pages keep their own styles. */
+.tars {
+  --pink: #ec4899;
+  --pink-ink: #be185d; /* pink that passes contrast as text */
+  --lilac: #fcdcec;
+  --font-display: "Onest Variable", sans-serif;
+  /* HeroUI reads these for the switch and its focus ring. */
+  --color-accent: var(--pink);
+  --color-accent-hover: #db2777;
+  --color-focus: var(--pink);
+  font-family: "Inter Variable", sans-serif;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+html:has(.tars) {
+  background: #fff;
+  color-scheme: light;
+}
+
+.tars-heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.625rem, min(1rem + 2.6vw, 5.2vh), 3rem);
+  text-wrap: balance;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  background: linear-gradient(180deg, #000 50%, #606060);
+  background-clip: text;
+  color: transparent;
+}
+
+/* Ink button: 1px gradient frame around a dark fill. */
+.tars-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 14px;
+  background:
+    linear-gradient(#232323, #232323) padding-box,
+    linear-gradient(180deg, #6c6c6c, #000) border-box;
+  box-shadow: 0 3px 4px #0000001a, 0 7px 12px -14px #0000001a;
+  transition: box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1), scale 0.15s ease-out;
+}
+.tars-btn:hover {
+  background:
+    linear-gradient(#3c3c3c, #3c3c3c) padding-box,
+    linear-gradient(180deg, #6c6c6c, #000) border-box;
+  box-shadow: none;
+}
+.tars-btn:active {
+  scale: 0.96;
+}
+
+/* Mode tabs: the main control, so the picked one is solid pink. */
+.tars-tab {
+  display: block;
+  padding: 0.625rem 1.125rem;
+  border-radius: 10px; /* bar radius minus its padding */
+  font-size: 15px;
+  font-weight: 600;
+  color: #262626;
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.15s, background-color 0.15s, box-shadow 0.15s, scale 0.15s ease-out;
+}
+@media (hover: hover) {
+  .tars-tab:hover {
+    background: #fdf2f8;
+  }
+}
+.tars-tab:active {
+  scale: 0.96;
+}
+.peer:checked + .tars-tab {
+  color: #fff;
+  background: #db2777; /* darkest pink that still reads as the accent, passes with white text */
+  box-shadow: inset 0 1px 0 #ffffff40, 0 4px 10px -2px #be185d66;
+}
+.peer:focus-visible + .tars-tab,
+.tars-btn:focus-visible {
+  outline: 2px solid var(--pink);
+  outline-offset: 2px;
+}
+
+/* Drafting frame: half pixel dashes with a node disc on each corner. */
+.tars-frame {
+  position: relative;
+  border: 0.5px dashed #ccc;
+}
+.tars-frame::before {
+  content: "";
+  position: absolute;
+  inset: -3.5px;
+  pointer-events: none;
+  --node: radial-gradient(circle, #fff 2px, #bbb 2.5px 3px, transparent 3.5px);
+  background:
+    var(--node) top left, var(--node) top right,
+    var(--node) bottom left, var(--node) bottom right;
+  background-size: 7px 7px;
+  background-repeat: no-repeat;
+}
+
+.tars-blink {
+  opacity: 0;
+  animation: tars-blink 4s steps(1) infinite;
+}
+@keyframes tars-blink {
+  50% {
+    opacity: 0.7;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tars-blink {
+    animation: none;
   }
 }

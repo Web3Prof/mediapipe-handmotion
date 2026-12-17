@@ -4,10 +4,11 @@ import {
     FilesetResolver,
     GestureRecognizer,
 } from "@mediapipe/tasks-vision";
-import { Card, Switch } from "@heroui/react";
+import { Switch } from "@heroui/react";
 import { Camera, CameraOff, ChevronDown, Maximize, Minimize } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { cnm } from "@/utils/style";
+import HeroBackdrop from "@/components/HeroBackdrop";
 import { createPalmBloom } from "@/lib/palmBloom";
 import { createTipSmoother, hueStrips, readHue } from "@/lib/hueFilter";
 import { createBoomClap, createConfetti, createPersonMask } from "@/lib/boomClap";
@@ -27,28 +28,28 @@ type Mode = "bloom" | "hue" | "blur" | "rps" | "confetti";
 const MODES: { value: Mode; label: string; about: string }[] = [
     {
         value: "bloom",
-        label: "Palm bloom",
-        about: "Close and open you hand to pop a flower.",
+        label: "Palm Bloom",
+        about: "Close your hand, then open it to pop a flower.",
     },
     {
         value: "hue",
-        label: "Color hue",
-        about: "Hold up both hands and spread your fingers. Each gap between fingers will show each own color.",
+        label: "Color Hue",
+        about: "Hold up both hands and spread your fingers. Each gap between fingers gets its own color.",
     },
     {
         value: "blur",
         label: "Blur",
-        about: "Play with your index and thumb fingers. Hold it upright, upside down, or twisted.",
+        about: "Frame an area with your thumbs and index fingers to blur it. Turn your hands any way you like.",
     },
     {
         value: "rps",
-        label: "Rock paper scissors",
-        about: "Play rock-paper-scissors with two hands. Psst... There's a hidden animation ;)",
+        label: "Rock-Paper-Scissors",
+        about: "Play rock paper scissors with two hands.",
     },
     {
         value: "confetti",
         label: "Confetti",
-        about: "Show both open palms and confetti bursts from the middle.",
+        about: "Show both open palms to burst confetti from the middle.",
     },
 ];
 
@@ -60,12 +61,31 @@ const confidenceFor = (tolerancePct: number) => Math.min(0.9, Math.max(0.1, 0.6 
 
 // Shared by every text field and select so heights and focus states match.
 const FIELD =
-    "h-9 rounded-lg border border-[#e4dac6] bg-white text-sm outline-none transition-[border-color,box-shadow] focus:border-[#d6c9ad] focus:ring-2 focus:ring-[#d6c9ad]/40 disabled:opacity-50";
+    "h-9 rounded-lg border-[0.5px] border-[#c9c9c9] bg-white text-sm transition-[border-color] duration-200 hover:border-[#939393] focus-visible:border-(--pink) focus-visible:outline-2 focus-visible:outline-(--pink)/40 disabled:opacity-50";
+
+// Framed glass chip for anything sitting on top of the video.
+const CHIP = "border-[0.5px] border-black/10 bg-white/85 text-xs shadow-[0_3px_4px_#0000000f] backdrop-blur";
+
+const ICON_BUTTON = cnm(
+    CHIP,
+    "grid size-10 place-items-center rounded-lg transition-[background-color,scale] duration-150 hover:bg-white active:scale-[0.96]"
+);
+
+// Dot matrix mark, drawn on a 3x3 grid.
+function Glyph({ className }: { className?: string }) {
+    return (
+        <svg aria-hidden viewBox="0 0 14 14" className={cnm("size-3.5 fill-current", className)}>
+            {[[2, 2], [7, 2], [12, 2], [7, 7], [2, 12], [7, 12]].map(([x, y]) => (
+                <circle key={`${x}-${y}`} cx={x} cy={y} r={2} />
+            ))}
+        </svg>
+    );
+}
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
     return (
-        <section className="flex flex-col gap-3 border-t border-[#e8e0cf] pt-5 first:border-t-0 first:pt-0">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-[#9c9284]">{title}</h3>
+        <section className="flex flex-col gap-3 border-t-[0.5px] border-dashed border-[#ccc] pt-4 first:border-t-0 first:pt-0">
+            <h3 className="text-[13px] text-[#6e6e6e]">{title}</h3>
             {children}
         </section>
     );
@@ -83,7 +103,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 
 function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
     return (
-        <Switch isSelected={value} onChange={onChange} className="flex min-h-9 w-full justify-between">
+        <Switch isSelected={value} onChange={onChange} className="flex min-h-8 w-full justify-between">
             <Switch.Content className="text-sm">{label}</Switch.Content>
             <Switch.Control>
                 <Switch.Thumb />
@@ -97,7 +117,7 @@ function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
     return (
         <div className="relative">
             <select {...props} className={cnm(FIELD, "w-full appearance-none pl-3 pr-9")} />
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[#9c9284]" />
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[#6e6e6e]" />
         </div>
     );
 }
@@ -115,7 +135,7 @@ function PctSlider({
         <label className="flex flex-col gap-1.5">
             <span className="flex items-center justify-between text-sm">
                 {label}
-                <span className="tabular-nums text-[#9c9284]">{value}%</span>
+                <span className="tabular-nums text-[#6e6e6e]">{value}%</span>
             </span>
             <input
                 type="range"
@@ -124,7 +144,7 @@ function PctSlider({
                 step={5}
                 value={value}
                 onChange={(e) => onChange(Number(e.target.value))}
-                className="accent-[#2e2a20]"
+                className="accent-(--pink)"
             />
         </label>
     );
@@ -553,13 +573,13 @@ export default function HandTracker() {
                             landmarks,
                             GestureRecognizer.HAND_CONNECTIONS,
                             {
-                                color: "#d73ba0",
+                                color: "#ec4899",
                                 lineWidth: 8,
                             }
                         );
                         draw.drawLandmarks(landmarks, {
-                            color: "#19c7e2",
-                            lineWidth: 5,
+                            color: "#ffffff",
+                            lineWidth: 3,
                         });
                     }
                 }
@@ -597,281 +617,321 @@ export default function HandTracker() {
     const showUi = cameraOn && ready && !error;
 
     return (
-        <div
-            className="light min-h-screen bg-[#f4ecdd] text-[#2e2a20]"
-            data-theme="light"
-        >
-            <div className="mx-auto max-w-6xl px-6 py-10">
-                <header className="mb-8">
-                    <h1 className="text-2xl font-semibold tracking-tight">MediaPipe Playground</h1>
-                    <p className="mt-1 text-sm text-[#8f8474]">
-                        Real-time body tracking with MediaPipe library.
+        // One screen, no page scroll. The min height only kicks in on very short windows.
+        <div className="tars light relative flex h-dvh min-h-[35rem] flex-col bg-white text-black" data-theme="light">
+            <HeroBackdrop />
+            <header className="relative mx-4 flex h-14 shrink-0 items-center justify-between border-b-[0.5px] border-[#ccc] lg:mx-auto lg:w-full lg:max-w-[1128px]">
+                <div className="flex items-baseline gap-2">
+                    <p className="flex items-center gap-2 font-(family-name:--font-display) text-lg font-semibold tracking-tight">
+                        <Glyph className="text-(--pink)" />
+                        Jemari
                     </p>
-                </header>
-
-                <div className="flex flex-col gap-6 lg:flex-row">
-                    <div
-                        ref={previewRef}
-                        className="relative aspect-video flex-1 overflow-hidden rounded-2xl border border-[#e4dac6] bg-[#efe7d6] shadow-sm"
+                    <a
+                        href="https://febi.dev"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="py-2 text-xs text-[#6e6e6e] transition-colors duration-150 hover:text-(--pink-ink)"
                     >
-                        <video
-                            ref={videoRef}
-                            autoPlay
-                            playsInline
-                            muted
-                            className="h-full w-full -scale-x-100 object-cover"
-                        />
-                        <canvas
-                            ref={canvasRef}
-                            className="pointer-events-none absolute inset-0 h-full w-full -scale-x-100 object-cover"
-                        />
+                        by febi.dev
+                    </a>
+                </div>
+                <a
+                    href="https://developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="tars-btn"
+                >
+                    MediaPipe docs ↗
+                </a>
+            </header>
 
-                        <canvas
-                            ref={confettiCanvasRef}
-                            className="pointer-events-none absolute inset-0 z-10 h-full w-full"
-                        />
-
-                        {/* Coords are already mirror-corrected, so this layer isn't flipped. */}
-                        <AnimatePresence>
-                            {flowers.map((flower) => (
-                                <motion.img
-                                    key={flower.id}
-                                    src="/assets/images/flower.png"
-                                    alt=""
-                                    initial={{ scale: 0, opacity: 0, rotate: -30 }}
-                                    animate={{ scale: 1, opacity: 1, rotate: 0 }}
-                                    exit={{ scale: 0.6, opacity: 0 }}
-                                    transition={{ type: "spring", stiffness: 260, damping: 18 }}
-                                    style={{
-                                        left: `${flower.xPct}%`,
-                                        top: `${flower.yPct}%`,
-                                    }}
-                                    className="pointer-events-none absolute size-24 -translate-x-1/2 -translate-y-1/2 select-none drop-shadow-md"
+            <main className="relative flex min-h-0 flex-1 flex-col">
+                <div className="flex shrink-0 flex-col items-center gap-2 px-4 pt-3 pb-3 text-center lg:pt-5">
+                    <h1 className="tars-heading">Move Your Hands, Watch Them React</h1>
+                    <fieldset className="flex max-w-full flex-wrap justify-center gap-1 rounded-2xl bg-white p-1.5 shadow-[0_0_0_1px_#ec489940,0_2px_4px_#0000000f,0_12px_28px_-8px_#be185d59]">
+                        <legend className="sr-only">Mode</legend>
+                        {MODES.map((m) => (
+                            <label key={m.value} className="relative">
+                                <input
+                                    type="radio"
+                                    name="mode"
+                                    value={m.value}
+                                    checked={mode === m.value}
+                                    onChange={() => setMode(m.value)}
+                                    className="peer sr-only"
                                 />
-                            ))}
-                        </AnimatePresence>
+                                <span className="tars-tab">{m.label}</span>
+                            </label>
+                        ))}
+                    </fieldset>
+                    {/* Two lines reserved on phones so the stage holds still between modes. */}
+                    <p aria-live="polite" className="min-h-[2lh] text-pretty text-sm leading-5 text-[#262626] md:min-h-[1lh]">
+                        {current.about}
+                    </p>
+                </div>
 
-                        {round && <RpsClash key={round.id} round={round} />}
-                        <AnimatePresence>{proposal && <Proposal />}</AnimatePresence>
+                {/* The preview stays 16:9 (overlay coords depend on it), sized to whatever room is left. */}
+                <div className="mx-auto flex min-h-0 w-full max-w-[1160px] flex-1 flex-col px-4 lg:grid lg:place-content-center lg:[container-type:size]">
+                    <div className="tars-frame flex min-h-0 flex-1 flex-col gap-2 p-2 lg:flex-none lg:flex-row">
+                        <div
+                            ref={previewRef}
+                            className="relative aspect-video w-full shrink-0 overflow-hidden rounded-2xl border-[0.5px] border-[#e5e5e5] bg-linear-200 from-(--lilac) to-[#fafafa] to-70% shadow-[0_3px_4px_#00000005] lg:w-[min(100cqw-19.5rem,(100cqh-1rem)*16/9)]"
+                        >
+                            <video
+                                ref={videoRef}
+                                autoPlay
+                                playsInline
+                                muted
+                                className="h-full w-full -scale-x-100 object-cover"
+                            />
+                            <canvas
+                                ref={canvasRef}
+                                className="pointer-events-none absolute inset-0 h-full w-full -scale-x-100 object-cover"
+                            />
 
-                        {showUi && labelsOn && rpsOn && !round && (
-                            <div className="absolute inset-x-0 bottom-3 flex justify-center">
-                                <p className="rounded-full bg-white/80 px-3 py-1 text-xs backdrop-blur">
-                                    {handsDetected === 2
-                                        ? "Rock, paper or scissors. Hold it steady."
-                                        : "Show both hands"}
-                                </p>
-                            </div>
-                        )}
+                            <canvas
+                                ref={confettiCanvasRef}
+                                className="pointer-events-none absolute inset-0 z-10 h-full w-full"
+                            />
 
-                        {!cameraOn && (
-                            <div className="absolute inset-0 grid place-items-center bg-[#efe7d6] text-sm text-[#9c9284]">
-                                Camera is off
-                            </div>
-                        )}
-                        {cameraOn && !ready && !error && (
-                            <div className="absolute inset-0 grid place-items-center text-sm text-[#9c9284]">
-                                Loading model…
-                            </div>
-                        )}
-                        {error && (
-                            <div className="absolute inset-0 grid place-items-center px-6 text-center text-sm text-red-600">
-                                {error}
-                            </div>
-                        )}
+                            {/* Coords are already mirror-corrected, so this layer isn't flipped. */}
+                            <AnimatePresence>
+                                {flowers.map((flower) => (
+                                    <motion.img
+                                        key={flower.id}
+                                        src="/assets/images/flower.png"
+                                        alt=""
+                                        initial={{ scale: 0, opacity: 0, rotate: -30 }}
+                                        animate={{ scale: 1, opacity: 1, rotate: 0 }}
+                                        exit={{ scale: 0.6, opacity: 0 }}
+                                        transition={{ type: "spring", stiffness: 260, damping: 18 }}
+                                        style={{
+                                            left: `${flower.xPct}%`,
+                                            top: `${flower.yPct}%`,
+                                        }}
+                                        className="pointer-events-none absolute size-24 -translate-x-1/2 -translate-y-1/2 select-none drop-shadow-md"
+                                    />
+                                ))}
+                            </AnimatePresence>
 
-                        {showUi && labelsOn && (
-                            <div className="absolute left-3 top-3 flex items-center gap-2 bg-white/80 rounded-full px-3 py-1 text-xs backdrop-blur">
-                                <span
-                                    className={cnm(
-                                        "size-2 rounded-full",
-                                        handsDetected > 0 ? "bg-green-500" : "bg-neutral-500"
+                            {round && <RpsClash key={round.id} round={round} />}
+                            <AnimatePresence>{proposal && <Proposal />}</AnimatePresence>
+
+                            {showUi && labelsOn && rpsOn && !round && (
+                                <div className="absolute inset-x-0 bottom-3 flex justify-center">
+                                    <p className={cnm(CHIP, "rounded-lg px-3 py-1.5")}>
+                                        {handsDetected === 2
+                                            ? "Rock, paper or scissors. Hold it steady."
+                                            : "Show both hands"}
+                                    </p>
+                                </div>
+                            )}
+
+                            {!cameraOn && (
+                                <div className="absolute inset-0 grid place-content-center justify-items-center gap-4 text-sm text-[#6e6e6e]">
+                                    <p>Camera is off</p>
+                                    <button type="button" onClick={() => setCameraOn(true)} className="tars-btn">
+                                        Start camera -&gt;
+                                    </button>
+                                </div>
+                            )}
+                            {cameraOn && !ready && !error && (
+                                <div role="status" className="absolute inset-0 grid place-items-center text-sm text-[#6e6e6e]">
+                                    Loading model…
+                                </div>
+                            )}
+                            {error && (
+                                <div role="alert" className="absolute inset-0 grid place-content-center justify-items-center gap-4 bg-white px-6 text-center text-sm">
+                                    <p className="text-red-700">{error}</p>
+                                    <button type="button" onClick={() => location.reload()} className="tars-btn">
+                                        Try again -&gt;
+                                    </button>
+                                </div>
+                            )}
+
+                            {showUi && labelsOn && (
+                                <div className={cnm(CHIP, "absolute left-3 top-3 flex items-center gap-2 rounded-lg px-3 py-1.5 tabular-nums")}>
+                                    <span
+                                        className={cnm(
+                                            "size-2 rounded-full",
+                                            handsDetected > 0 ? "bg-(--pink)" : "bg-[#939393]"
+                                        )}
+                                    />
+                                    {handsDetected > 0
+                                        ? `${handsDetected} hand${handsDetected > 1 ? "s" : ""} tracked`
+                                        : "No hands"}
+                                </div>
+                            )}
+
+                            {showUi && labelsOn && effectMode && (
+                                <div className={cnm(CHIP, "absolute right-3 top-3 flex items-center gap-2 rounded-lg px-3 py-1.5 font-medium capitalize")}>
+                                    {effectMode}
+                                    {effectMode === "hue" && hueColors.length > 0 && (
+                                        <span className="flex items-center gap-1">
+                                            {hueColors.map((c) => (
+                                                <span
+                                                    key={c}
+                                                    className="size-3 rounded-full ring-1 ring-black/10"
+                                                    style={{ backgroundColor: c }}
+                                                />
+                                            ))}
+                                        </span>
                                     )}
-                                />
-                                {handsDetected > 0
-                                    ? `${handsDetected} hand${handsDetected > 1 ? "s" : ""} tracked`
-                                    : "No hands"}
-                            </div>
-                        )}
+                                </div>
+                            )}
 
-                        {showUi && labelsOn && effectMode && (
-                            <div className="absolute right-3 top-3 flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-xs font-medium capitalize backdrop-blur">
-                                {effectMode}
-                                {effectMode === "hue" && hueColors.length > 0 && (
-                                    <span className="flex items-center gap-1">
-                                        {hueColors.map((c) => (
-                                            <span
-                                                key={c}
-                                                className="size-3 rounded-full ring-1 ring-black/10"
-                                                style={{ backgroundColor: c }}
-                                            />
-                                        ))}
-                                    </span>
-                                )}
-                            </div>
-                        )}
-
-                        {showUi && labelsOn && gestures.length > 0 && (
-                            <div className="absolute left-3 top-12 flex flex-col gap-1.5">
-                                {gestures.map((g, i) => (
-                                    <div
-                                        key={i}
-                                        className="flex items-center gap-2 rounded-lg bg-white/80 px-3 py-1.5 text-xs backdrop-blur"
-                                    >
-                                        <span className="font-medium">
-                                            Hand {i + 1}
-                                            {g.handedness && (
-                                                <span className="text-[#9c9284]">
-                                                    {" "}
-                                                    ({g.handedness})
+                            {showUi && labelsOn && gestures.length > 0 && (
+                                <div className="absolute left-3 top-12 flex flex-col gap-1.5">
+                                    {gestures.map((g, i) => (
+                                        <div
+                                            key={i}
+                                            className={cnm(CHIP, "flex items-center gap-2 rounded-lg px-3 py-1.5 tabular-nums")}
+                                        >
+                                            <span className="font-medium">
+                                                Hand {i + 1}
+                                                {g.handedness && (
+                                                    <span className="text-[#6e6e6e]">
+                                                        {" "}
+                                                        ({g.handedness})
+                                                    </span>
+                                                )}
+                                                :
+                                            </span>
+                                            <span className="font-medium text-(--pink-ink)">{g.gesture}</span>
+                                            {g.score > 0 && (
+                                                <span className="text-[#6e6e6e]">
+                                                    {Math.round(g.score * 100)}%
                                                 </span>
                                             )}
-                                            :
-                                        </span>
-                                        <span className="text-[#d73ba0]">{g.gesture}</span>
-                                        {g.score > 0 && (
-                                            <span className="text-[#9c9284]">
-                                                {Math.round(g.score * 100)}%
-                                            </span>
-                                        )}
-                                    </div>
-                                ))}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
+                            <div className="absolute bottom-3 right-3 z-20 flex gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setCameraOn((on) => !on)}
+                                    aria-label={cameraOn ? "Close camera" : "Open camera"}
+                                    className={ICON_BUTTON}
+                                >
+                                    {cameraOn ? <Camera className="size-4" /> : <CameraOff className="size-4" />}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={toggleFullscreen}
+                                    aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+                                    className={ICON_BUTTON}
+                                >
+                                    {isFullscreen ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
+                                </button>
                             </div>
-                        )}
-
-                        <div className="absolute bottom-3 right-3 flex gap-2">
-                            <button
-                                type="button"
-                                onClick={() => setCameraOn((on) => !on)}
-                                aria-label={cameraOn ? "Close camera" : "Open camera"}
-                                className="grid size-9 place-items-center rounded-full bg-white/80 text-[#2e2a20] opacity-70 backdrop-blur transition hover:opacity-100"
-                            >
-                                {cameraOn ? <Camera className="size-4" /> : <CameraOff className="size-4" />}
-                            </button>
-                            <button
-                                type="button"
-                                onClick={toggleFullscreen}
-                                aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-                                className="grid size-9 place-items-center rounded-full bg-white/80 text-[#2e2a20] opacity-70 backdrop-blur transition hover:opacity-100"
-                            >
-                                {isFullscreen ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
-                            </button>
                         </div>
-                    </div>
 
-                    {/* The wrapper stretches to the preview height, the card is pinned to it. */}
-                    <div className="relative w-full shrink-0 lg:w-80">
-                        <Card className="border-[#e4dac6] bg-[#fbf7ec] lg:absolute lg:inset-0 lg:overflow-hidden">
-                            <Card.Header>
-                                <Card.Title>Settings</Card.Title>
-                            </Card.Header>
-                            <Card.Content
-                                ref={settingsRef}
-                                onScroll={syncMoreBelow}
-                                data-lenis-prevent
-                                className="scroll-soft flex flex-col gap-5 overflow-y-auto pr-2 lg:min-h-0 lg:flex-1 lg:pb-10"
-                            >
-                                <Section title="Mode">
-                                    <Select
-                                        value={mode}
-                                        onChange={(e) => setMode(e.target.value as Mode)}
-                                        aria-label="Mode"
-                                    >
-                                        {MODES.map((m) => (
-                                            <option key={m.value} value={m.value}>
-                                                {m.label}
-                                            </option>
-                                        ))}
-                                    </Select>
-                                    {/* Reserves 5 lines, enough for the longest copy, so rows below hold still. */}
-                                    <p className="min-h-[5lh] text-xs leading-5 text-pretty text-[#9c9284]">
-                                        {current.about}
-                                    </p>
+                        {/* The wrapper stretches to the preview height, the panel is pinned to it. */}
+                        <div className="relative flex min-h-0 w-full flex-1 flex-col lg:w-72 lg:flex-none">
+                            <div className="flex min-h-0 flex-1 flex-col gap-3 rounded-2xl border-[0.5px] border-[#dfdfdf] bg-white p-4 shadow-[0_3px_4px_#00000005] lg:absolute lg:inset-0 lg:overflow-clip">
+                                <h2 className="hidden items-center gap-2 lg:flex font-(family-name:--font-display) text-xl font-semibold">
+                                    <Glyph />
+                                    Settings
+                                </h2>
+                                <div
+                                    ref={settingsRef}
+                                    onScroll={syncMoreBelow}
+                                    data-lenis-prevent
+                                    // relative keeps the Switch's hidden absolute input inside this scroller.
+                                    // Without it, focusing a toggle scrolls the whole card.
+                                    className="scroll-soft relative flex flex-col gap-4 overflow-y-auto p-0.5 pr-2 min-h-0 flex-1 pb-8"
+                                >
                                     {confettiOn && (
-                                        <div className="flex flex-col gap-3">
+                                        <Section title="Confetti">
                                             <PctSlider label="Density" value={density} onChange={setDensity} />
                                             <PctSlider label="Size" value={size} onChange={setSize} />
-                                        </div>
+                                        </Section>
                                     )}
-                                </Section>
 
-                                <Section title="Tracking">
-                                    <Row label="Number of hands">
-                                        <input
-                                            type="number"
-                                            min={1}
-                                            max={4}
-                                            value={rpsOn ? "2" : handsText}
-                                            disabled={rpsOn}
-                                            onChange={(e) => {
-                                                const t = e.target.value;
-                                                // allow empty while typing, only commit valid values
-                                                if (t === "" || /^[1-4]$/.test(t)) {
-                                                    setHandsText(t);
-                                                    if (t !== "") setNumHands(Number(t));
-                                                }
-                                            }}
-                                            onBlur={() => setHandsText(String(numHands))}
-                                            className={cnm(FIELD, "w-20 px-3 text-center tabular-nums")}
-                                        />
-                                    </Row>
-
-                                    <Row label="Accuracy tolerance">
-                                        <span className="relative">
+                                    <Section title="Tracking">
+                                        <Row label="Number of hands">
                                             <input
                                                 type="number"
-                                                min={0}
-                                                max={50}
-                                                step={5}
-                                                value={toleranceText}
+                                                min={1}
+                                                max={4}
+                                                value={rpsOn ? "2" : handsText}
+                                                disabled={rpsOn}
                                                 onChange={(e) => {
                                                     const t = e.target.value;
-                                                    setToleranceText(t);
-                                                    const n = Number(t);
-                                                    if (t !== "" && n >= 0 && n <= 50) setTolerance(n);
+                                                    // allow empty while typing, only commit valid values
+                                                    if (t === "" || /^[1-4]$/.test(t)) {
+                                                        setHandsText(t);
+                                                        if (t !== "") setNumHands(Number(t));
+                                                    }
                                                 }}
-                                                onBlur={() => setToleranceText(String(tolerance))}
-                                                className={cnm(FIELD, "w-20 pl-3 pr-6 text-center tabular-nums")}
+                                                onBlur={() => setHandsText(String(numHands))}
+                                                className={cnm(FIELD, "w-20 px-3 text-center tabular-nums")}
                                             />
-                                            <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-[#9c9284]">
-                                                %
+                                        </Row>
+
+                                        <Row label="Accuracy tolerance">
+                                            <span className="relative">
+                                                <input
+                                                    type="number"
+                                                    min={0}
+                                                    max={50}
+                                                    step={5}
+                                                    value={toleranceText}
+                                                    onChange={(e) => {
+                                                        const t = e.target.value;
+                                                        setToleranceText(t);
+                                                        const n = Number(t);
+                                                        if (t !== "" && n >= 0 && n <= 50) setTolerance(n);
+                                                    }}
+                                                    onBlur={() => setToleranceText(String(tolerance))}
+                                                    className={cnm(FIELD, "w-20 pl-3 pr-6 text-center tabular-nums")}
+                                                />
+                                                <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-[#6e6e6e]">
+                                                    %
+                                                </span>
                                             </span>
-                                        </span>
-                                    </Row>
-                                </Section>
+                                        </Row>
+                                    </Section>
 
-                                <Section title="Display">
-                                    <Toggle label="Skeleton overlay" value={skeletonOn} onChange={setSkeletonOn} />
-                                    <Toggle label="Label overlay" value={labelsOn} onChange={setLabelsOn} />
-                                </Section>
+                                    <Section title="Display">
+                                        <Toggle label="Skeleton overlay" value={skeletonOn} onChange={setSkeletonOn} />
+                                        <Toggle label="Label overlay" value={labelsOn} onChange={setLabelsOn} />
+                                    </Section>
 
-                                <Section title="Camera">
-                                    <Select
-                                        value={cameraId}
-                                        onChange={(e) => setCameraId(e.target.value)}
-                                        aria-label="Camera"
-                                    >
-                                        <option value="">Default camera</option>
-                                        {cameras.filter((c) => c.id).map((c) => (
-                                            <option key={c.id} value={c.id}>
-                                                {c.label}
-                                            </option>
-                                        ))}
-                                    </Select>
-                                </Section>
-                            </Card.Content>
-                            {/* Bottom padding above keeps the last row clear of this fade. */}
-                            <div
-                                aria-hidden
-                                className={cnm(
-                                    "pointer-events-none absolute inset-x-0 bottom-0 hidden h-12 bg-linear-to-t from-black/10 to-transparent transition-opacity duration-200 ease-out lg:block",
-                                    moreBelow ? "opacity-100" : "opacity-0"
-                                )}
-                            />
-                        </Card>
+                                    <Section title="Camera">
+                                        <Select
+                                            value={cameraId}
+                                            onChange={(e) => setCameraId(e.target.value)}
+                                            aria-label="Camera"
+                                        >
+                                            <option value="">Default camera</option>
+                                            {cameras.filter((c) => c.id).map((c) => (
+                                                <option key={c.id} value={c.id}>
+                                                    {c.label}
+                                                </option>
+                                            ))}
+                                        </Select>
+                                    </Section>
+                                </div>
+                                {/* Bottom padding above keeps the last row clear of this fade. */}
+                                <div
+                                    aria-hidden
+                                    className={cnm(
+                                        "pointer-events-none absolute inset-x-0 bottom-0 h-10 rounded-b-2xl bg-linear-to-t from-black/10 to-transparent transition-opacity duration-200 ease-out",
+                                        moreBelow ? "opacity-100" : "opacity-0"
+                                    )}
+                                />
+                            </div>
+                        </div>
                     </div>
                 </div>
-            </div>
+            </main>
+
+            <footer className="relative shrink-0 px-4 py-2 text-center text-xs text-[#525252]">
+                Do a screenshot or screen record to store as image or video.
+            </footer>
         </div>
     );
 }
