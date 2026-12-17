@@ -57,7 +57,7 @@ export function Arm({
     fill: string;
 }) {
     return (
-        <motion.g animate={animate} transition={transition ?? tr} initial={false}>
+        <motion.g animate={animate} transition={transition ?? tr}>
             <rect x={-60} y={-60} width={120} height={120} fill="none" />
             <path d="M-3 2 L-5 -44 L4 -42 L4 2 Z" fill={fill} {...STROKE} />
             <ellipse cx={0} cy={26} rx={8} ry={11} fill="none" stroke={INK} strokeWidth={4} />
@@ -86,7 +86,6 @@ function Spark({ times, at = 0 }: { times: number[]; at?: number }) {
             stroke={INK}
             strokeWidth={3}
             strokeLinejoin="round"
-            initial={false}
             style={{ x: at }}
             animate={{ scale, opacity }}
             transition={tr}
@@ -103,10 +102,10 @@ function Clash({ left, right }: { left: Move; right: Move }) {
     const icon = (m: Move) => (m === "rock" ? <Rock /> : m === "paper" ? <Paper /> : <Scissors />);
     return (
         <>
-            <motion.g initial={false} animate={{ x, rotate: rot }} transition={tr}>
+            <motion.g animate={{ x, rotate: rot }} transition={tr}>
                 {icon(left)}
             </motion.g>
-            <motion.g initial={false} animate={{ x: mirror(x), rotate: mirror(rot) }} transition={tr}>
+            <motion.g animate={{ x: mirror(x), rotate: mirror(rot) }} transition={tr}>
                 {icon(right)}
             </motion.g>
             <Spark times={[2, 4]} />
@@ -120,14 +119,12 @@ function PaperWraps({ w }: { w: number }) {
     return (
         <>
             <motion.g
-                initial={false}
                 animate={{ x: [l * 170, l * 70, 0, 0, 0, 0, 0], scale: [1, 1, 1, 0.95, 0.85, 0.85, 0.85] }}
                 transition={tr}
             >
                 <Rock />
             </motion.g>
             <motion.g
-                initial={false}
                 animate={{
                     x: [w * 170, w * 100, w * 50, 0, 0, 0, 0],
                     scale: [1, 1, 1.3, 2.1, 1.5, 1.4, 1.4],
@@ -142,12 +139,10 @@ function PaperWraps({ w }: { w: number }) {
                     height={76}
                     fill="#fffdf6"
                     {...STROKE}
-                    initial={false}
                     animate={{ rx: [4, 4, 4, 6, 30, 38, 38] }}
                     transition={tr}
                 />
                 <motion.g
-                    initial={false}
                     animate={{ opacity: [1, 1, 1, 0.6, 0, 0, 0] }}
                     transition={tr}
                 >
@@ -160,7 +155,6 @@ function PaperWraps({ w }: { w: number }) {
                     strokeWidth={2}
                     strokeLinecap="round"
                     opacity={0}
-                    initial={false}
                     animate={{ opacity: [0, 0, 0, 0, 0.7, 0.7, 0.7] }}
                     transition={tr}
                 />
@@ -182,19 +176,19 @@ function ScissorsCut({ w }: { w: number }) {
     });
     return (
         <>
-            <motion.g initial={false} animate={{ x: [l * 170, l * 70, 0, 0, 0, 0, 0] }} transition={tr}>
+            <motion.g animate={{ x: [l * 170, l * 70, 0, 0, 0, 0, 0] }} transition={tr}>
                 {/* Top half */}
-                <motion.g initial={false} animate={half(-1)} transition={tr}>
+                <motion.g animate={half(-1)} transition={tr}>
                     <path d="M-30 -38 H30 V0 L20 4 L10 -2 L0 3 L-10 -2 L-20 4 L-30 0 Z" fill="#fffdf6" />
                     <path d={top} fill="none" {...STROKE} />
-                    <motion.path d={zig} fill="none" {...STROKE} initial={false} animate={{ opacity: [0, 0, 0, 0, 1, 1, 1] }} transition={tr} />
+                    <motion.path d={zig} fill="none" {...STROKE} animate={{ opacity: [0, 0, 0, 0, 1, 1, 1] }} transition={tr} />
                     <PaperLines y={[-26, -12]} />
                 </motion.g>
                 {/* Bottom half */}
-                <motion.g initial={false} animate={half(1)} transition={tr}>
+                <motion.g animate={half(1)} transition={tr}>
                     <path d={`${zig} V38 H-30 Z`} fill="#fffdf6" />
                     <path d={bot} fill="none" {...STROKE} />
-                    <motion.path d={zig} fill="none" {...STROKE} initial={false} animate={{ opacity: [0, 0, 0, 0, 1, 1, 1] }} transition={tr} />
+                    <motion.path d={zig} fill="none" {...STROKE} animate={{ opacity: [0, 0, 0, 0, 1, 1, 1] }} transition={tr} />
                     <PaperLines y={[14, 28]} />
                 </motion.g>
             </motion.g>
@@ -206,13 +200,11 @@ function ScissorsCut({ w }: { w: number }) {
                 strokeWidth={2}
                 strokeDasharray="4 5"
                 fill="none"
-                initial={false}
                 animate={{ pathLength: [0, 0, 0, 0.5, 1, 1, 1], opacity: [0, 0, 1, 1, 1, 0, 0] }}
                 transition={tr}
             />
 
             <motion.g
-                initial={false}
                 animate={{ x: [w * 190, w * 130, w * 60, 0, l * 50, l * 90, l * 190] }}
                 transition={tr}
             >
@@ -238,7 +230,6 @@ function RockCrushes({ w }: { w: number }) {
             <Arm animate={arm(1, -34)} fill="#cfd5dc" />
             <Arm animate={arm(-1, -14)} fill="#b7bec7" />
             <motion.g
-                initial={false}
                 animate={{
                     x: [w * 180, w * 110, w * 42, w * 14, w * 14, w * 14, w * 14],
                     scaleX: [1, 1, 1.15, 1, 1, 1, 1],
