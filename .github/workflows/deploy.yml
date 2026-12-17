@@ -1,0 +1,21 @@
+name: Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      # Dokploy reads the branch and commit title from a GitHub push payload
+      - name: Trigger jemari.febi.dev deploy
+        env:
+          URL: ${{ secrets.DOKPLOY_DEPLOY_URL }}
+        run: |
+          code=$(jq '{ref: "refs/heads/main", head_commit: .head_commit}' "$GITHUB_EVENT_PATH" |
+            curl -sS -m 60 -o /dev/null -w '%{http_code}' -X POST "$URL" \
+              -H 'x-github-event: push' -H 'content-type: application/json' --data-binary @-)
+          echo "Dokploy answered $code"
+          test "$code" = 200
